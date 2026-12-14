@@ -82,7 +82,7 @@ export type CustomVideoData = {
   seasons?: { season_number: number, episode_count: number }[];
 }
 
-export type VideoSource = 'default' | 'vidlink' | 'vidsrc' | 'godrive' | 'mostream' | 'reelview-engine';
+export type VideoSource = 'default' | 'vidlink' | 'vidsrc' | 'vixsrc' | 'videasy' | 'godrive' | 'mostream' | 'reelview-engine';
 
 export const EXPLICIT_RATINGS = [
   // MPAA Movie Ratings (US)

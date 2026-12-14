@@ -25,6 +25,8 @@ const sourceLabels: Record<string, string> = {
   default: 'Default',
   vidlink: 'VidLink',
   vidsrc: 'VidSrc',
+  vixsrc: 'VixSrc.to',
+  videasy: 'Videasy',
   godrive: 'GoDrive (Ads)',
   mostream: 'MoStream (Anime)',
   'reelview-engine': 'ReelView Engine (Consumet + CinePro)',

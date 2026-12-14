@@ -48,6 +48,9 @@ function isEmbedProviderUrl(url: string): boolean {
   const embedProviders = [
     'play.xpass.top', 'xpass.top',
     'vidsrc.net', 'vidsrc.me', 'vidsrc.xyz', 'vidsrc.in', 'vidsrc.pm', 'vidsrc.to',
+    'vixsrc.to',
+    'player.videasy.net',
+    'videasy.net',
     'vidlink.pro', '2embed.org', '2embed.to', '2embed.cc',
     'autoembed.to', 'autoembed.cc',
     'movierulz', 'gomovies', 'fmovies', 'putlocker',

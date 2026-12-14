@@ -42,6 +42,11 @@ export function VidlinkPlayer({ video, playerUrl, season, episode }: VidlinkPlay
     return <div className="h-full w-full bg-black flex justify-center items-center text-white">Loading Player...</div>;
   }
 
+  // Most embed providers must NOT receive a referrer (no-referrer). VixSrc.to is
+  // the exception: it refuses to embed unless a referrer is sent, so use "origin"
+  // for it only. This keeps every other source behaving exactly as before.
+  const referrerPolicy = playerUrl.includes('vixsrc.to') ? 'origin' : 'no-referrer';
+
   return (
     <iframe
       key={playerUrl}
@@ -50,7 +55,7 @@ export function VidlinkPlayer({ video, playerUrl, season, episode }: VidlinkPlay
       allowFullScreen
       allow="autoplay; encrypted-media; picture-in-picture"
       className="h-full w-full border-none"
-      referrerPolicy="no-referrer"
+      referrerPolicy={referrerPolicy}
     />
   );
 }

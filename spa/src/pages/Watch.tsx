@@ -379,6 +379,18 @@ function WatchPageContent() {
             ? `https://vidsrc.net/embed/movie?tmdb=${video.id}`
             : `https://vidsrc.net/embed/tv?tmdb=${video.id}&season=${s}&episode=${e}`;
           break;
+        case 'vixsrc':
+          // VixSrc's canonical embed URLs have NO trailing slash. A trailing
+          // slash returns a 308 redirect which breaks the iframe embed.
+          url = video.media_type === 'movie'
+            ? `https://vixsrc.to/movie/${video.id}`
+            : `https://vixsrc.to/tv/${video.id}/${s}/${e}`;
+          break;
+        case 'videasy':
+          url = video.media_type === 'movie'
+            ? `https://player.videasy.net/movie/${video.id}`
+            : `https://player.videasy.net/tv/${video.id}/${s}/${e}`;
+          break;
         case 'godrive':
           if (video.media_type === 'movie') {
             url = `https://godriveplayer.com/player.php?type=movie&tmdb=${video.id}`;
