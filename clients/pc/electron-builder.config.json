@@ -1,0 +1,37 @@
+﻿{
+  "appId": "com.reelview.app",
+  "productName": "ReelView",
+  "directories": {
+    "output": "dist"
+  },
+  "files": [
+    "build/**/*",
+    "app/**/*",
+    "resources/**/*",
+    "capacitor.config.json",
+    "package.json"
+  ],
+  "extraResources": [
+    {
+      "from": "resources/ffmpeg",
+      "to": "ffmpeg",
+      "filter": ["**/*"]
+    }
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "deleteAppDataOnUninstall": false,
+    "differentialPackage": false,
+    "shortcutName": "ReelView"
+  }
+}

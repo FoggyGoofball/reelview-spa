@@ -1,72 +1,25 @@
-﻿# Dependencies
 node_modules/
-.pnp
-.pnp.js
-
-# Build outputs
 dist/
 build/
-out/
-.next/
-www/
-
-# Environment
 .env
 .env.local
-.env.*.local
-*.pem
-
-# IDE
-.vscode/
-.vs/
-.idea/
-*.swp
-*.swo
-.DS_Store
-
-# Logs
+.env.production.local
 *.log
-npm-debug.log*
+*.apk
+.gradle/
+.idea/
+.vs/
+.bridge/
+__pycache__/
 
-# Mobile/Native
-android/.gradle/
-android/local.properties
-android/app/debug/
-android/app/release/
+# Locked/legacy leftovers
+.dev-logs/
+deploy-fix/
+spa/
+NUL
 
-# OS
-Thumbs.db
-
-# Testing
-coverage/
-
-# Misc
-*.jks
-
-# PoC test project — contains hardcoded API keys for local testing
-poc/
-
-# Build artifacts / backup directories
-c/
-www_backend/
-www_old/
-www_old_dev/
-www_backup/
-www_backup_final/
-fresh-app/
-fresh-migrated/
-fresh-build/
-spa-source-of-truth/
-truth_final/
-truth_temp/
-apk-extract/
-apk-extract-debug/
-apk-extract-latest/
-apk-extract-spa-source/
-apk-working-extract/
-current-device-extract/
-temp_apk_extract/
-apk_analysis/
-offline/
-desktop/
-docs/
+# Large local build archives
+clients/pc/resources/ffmpeg/*.zip
+clients/pc/app/
+web/www/
+clients/android/app/src/main/assets/public/
