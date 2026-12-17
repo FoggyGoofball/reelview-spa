@@ -1,0 +1,9 @@
+{
+  "version": "3.0.0",
+  "updatedAt": "2026-12-17T20:27:54.990411+00:00",
+  "webUrl": "https://foggygoofball.github.io/reelview-spa/",
+  "downloads": {
+    "pc": "https://github.com/FoggyGoofball/reelview-spa/releases/download/v3.0.0/ReelView-Setup.exe",
+    "android": "downloads/ReelView.apk"
+  }
+}
