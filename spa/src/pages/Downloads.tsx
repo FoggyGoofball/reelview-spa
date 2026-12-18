@@ -27,7 +27,7 @@ interface DownloadItem {
 }
 
 const formatFileSize = (bytes: number | undefined) => {
-  if (!bytes && bytes !== 0) return '—';
+  if (!bytes && bytes !== 0) return '';
   if (bytes < 1024) return `${bytes} B`;
   const kb = bytes / 1024;
   if (kb < 1024) return `${kb.toFixed(1)} KB`;
@@ -69,6 +69,81 @@ const QualityBadge = ({ download }: { download: any }) => {
   if (!q) return null;
   return <Badge variant="outline">{String(q)}</Badge>;
 };
+
+
+// === REELVIEW_CLIENT_DOWNLOADS ===
+function ClientAppsCard() {
+  const [manifest, setManifest] = useState<any>(null);
+
+  useEffect(() => {
+    const base = (import.meta as any).env?.BASE_URL || './';
+    const url = base.endsWith('/') ? `${base}version.json` : `${base}/version.json`;
+    fetch(url, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (data) setManifest(data); })
+      .catch(() => {});
+  }, []);
+
+  const base = (import.meta as any).env?.BASE_URL || './';
+  const resolveHref = (rel?: string) => {
+    if (!rel) return '';
+    if (/^https?:\/\//i.test(rel)) return rel;
+    const cleanRel = rel.replace(/^\/+/, '');
+    return base.endsWith('/') ? `${base}${cleanRel}` : `${base}/${cleanRel}`;
+  };
+
+  const pcHref = resolveHref(manifest?.downloads?.pc || 'downloads/ReelView-Setup.exe');
+  const androidHref = resolveHref(manifest?.downloads?.android || 'downloads/ReelView.apk');
+  const version = manifest?.version || '3.0.0';
+
+  return (
+    <div className="mb-8 rounded-xl border border-border/60 bg-card/60 p-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <Monitor className="h-5 w-5 text-red-500" />
+            Get ReelView Apps
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Native PC and Android clients auto-sync with this web mirror on boot and support offline video downloads.
+          </p>
+        </div>
+        <Badge variant="secondary" className="w-fit">v{version}</Badge>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <a
+          href={pcHref}
+          download
+          className="flex items-center justify-between rounded-lg border border-border bg-background/70 px-4 py-3 hover:border-red-500/70 transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <Monitor className="h-5 w-5 text-red-500 shrink-0" />
+            <div>
+              <div className="font-semibold text-sm">Windows PC Client</div>
+              <div className="text-xs text-muted-foreground">ReelView-Setup.exe</div>
+            </div>
+          </div>
+          <Download className="h-4 w-4 text-muted-foreground" />
+        </a>
+        <a
+          href={androidHref}
+          download
+          className="flex items-center justify-between rounded-lg border border-border bg-background/70 px-4 py-3 hover:border-red-500/70 transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <HardDrive className="h-5 w-5 text-green-500 shrink-0" />
+            <div>
+              <div className="font-semibold text-sm">Android App</div>
+              <div className="text-xs text-muted-foreground">ReelView.apk</div>
+            </div>
+          </div>
+          <Download className="h-4 w-4 text-muted-foreground" />
+        </a>
+      </div>
+    </div>
+  );
+}
+// === END_REELVIEW_CLIENT_DOWNLOADS ===
 
 export default function DownloadsPage() {
   const api: any = getDownloadAPI();
@@ -124,6 +199,7 @@ export default function DownloadsPage() {
 
   return (
     <div className="min-h-screen bg-background pt-16">
+      <ClientAppsCard />
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold flex items-center gap-3">
@@ -220,6 +296,7 @@ function DownloadCard({ download, onRequestRemove, onRequestDelete }: { download
       download.status === 'error' ? 'bg-red-500/5 border-red-500/20' :
       'bg-card hover:bg-accent/50'
     }`}>
+      <ClientAppsCard />
       <div className="flex items-start gap-4">
         <div className="mt-1">
           <StatusIcon status={download.status} />

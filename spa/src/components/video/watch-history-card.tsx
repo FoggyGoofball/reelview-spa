@@ -40,7 +40,7 @@ export function WatchHistoryCard({
     const url = isSeries
       ? `/watch?id=${item.id}&type=${item.type}&s=${season || 1}&e=${episode || 1}`
       : `/watch?id=${item.id}&type=${item.type}`;
-    navigate(url);
+    navigate(url, { state: { from: window.location.pathname || '/' } });
   };
 
   // For continue-watching carousel, clicking the card should go directly to the watch page
@@ -53,7 +53,7 @@ export function WatchHistoryCard({
     const url = isSeries
       ? `/watch?id=${item.id}&type=${item.type}&s=${season || 1}&e=${episode || 1}`
       : `/watch?id=${item.id}&type=${item.type}`;
-    navigate(url);
+    navigate(url, { state: { from: window.location.pathname || '/' } });
   };
 
   const detailHref = `/media/${item.type}/${item.id}`;
@@ -193,7 +193,7 @@ export function WatchHistoryCard({
                 e.stopPropagation();
                 // update history immediately for next episode
                 updateWatchPositionOnNavigate(String(item.id), item.type, nextSeason, nextEpisode, item.title);
-                navigate(nextEpisodeHref);
+                navigate(nextEpisodeHref, { state: { from: window.location.pathname || '/' } });
               }}
               className="inline-flex items-center justify-center gap-2 bg-primary text-white px-4 h-10 rounded-md hover:opacity-90 w-full"
               title={`Watch next ${formatEp(nextSeason, nextEpisode)}`}

@@ -17,10 +17,27 @@ export function ContinueWatchingCarousel() {
   const updateHistory = async () => {
     try {
       const rawHistory = getWatchHistory();
-      
-      const sortedHistory = Object.values(rawHistory)
+
+      const dedupedByEntity = new Map<string, WatchProgress>();
+      for (const item of Object.values(rawHistory || {})) {
+        if (!item || !item.id || !item.type) continue;
+        const normTitle = String(item.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const entityKey =
+          item.type === 'anime' && item.mal_id
+            ? `mal:${item.mal_id}`
+            : normTitle
+              ? `${item.type}:${normTitle}`
+              : `${item.type}:${String(item.id)}`;
+        const existing = dedupedByEntity.get(entityKey);
+        if (!existing || (item.last_updated || 0) >= (existing.last_updated || 0)) {
+          dedupedByEntity.set(entityKey, existing ? { ...existing, ...item } : item);
+        } else {
+          dedupedByEntity.set(entityKey, { ...item, ...existing });
+        }
+      }
+
+      const sortedHistory = Array.from(dedupedByEntity.values())
         .filter(item => {
-          if (!item || !item.id || !item.type) return false;
           const dismissedKey = `${item.type}-${item.id}`;
           const malDismissedKey = item.mal_id ? `${item.type}-${item.mal_id}` : null;
           if (dismissedItems[dismissedKey] || (malDismissedKey && dismissedItems[malDismissedKey])) {
@@ -33,23 +50,28 @@ export function ContinueWatchingCarousel() {
           return percentage < 95;
         })
         .sort((a, b) => (b.last_updated || 0) - (a.last_updated || 0));
-      
+
       setHistory(sortedHistory);
-      
-      // Enrich items asynchronously without blocking
+
+      // Enrich items asynchronously without dropping or regressing current items
       Promise.all(sortedHistory.map(item => enrichVideoDetails(item)))
         .then(enrichedItems => {
-          setHistory(enrichedItems);
+          setHistory(prev => {
+            if (!Array.isArray(prev) || prev.length === 0) return enrichedItems;
+            const prevByIdType = new Map(prev.map(p => [`${p.type}-${p.id}`, p]));
+            return enrichedItems.map(enr => {
+              const cur = prevByIdType.get(`${enr.type}-${enr.id}`);
+              return cur ? { ...cur, ...enr, last_updated: Math.max(cur.last_updated || 0, enr.last_updated || 0) } : enr;
+            });
+          });
         })
         .catch(err => {
           console.error('[CONTINUE WATCHING] Error enriching items:', err);
-          // Keep original items if enrichment fails
         });
     } catch (error) {
       console.error('[CONTINUE WATCHING] Error updating history:', error);
     }
   };
-
   useEffect(() => {
     setIsMounted(true);
     updateHistory(); 

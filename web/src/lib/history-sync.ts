@@ -13,19 +13,111 @@ interface SyncConfig {
   token: string;
 }
 
+export interface SyncedSettings {
+  TMDB_API_KEY?: string;
+  vidLinkWatchlist?: string;
+  watchlist?: string;
+  vidLinkDismissed?: string;
+  vidLinkCustomData?: string;
+  'crimson-stream-source'?: string;
+}
+
 export interface MergeResult {
   merged: Record<string, WatchProgress>;
   mergedCount: number;
+  settings?: SyncedSettings;
 }
 
 export interface UploadResult {
   merged: Record<string, WatchProgress>;
   mergedCount: number;
   remoteCountBeforeMerge: number;
+  settings?: SyncedSettings;
 }
 
-const SYNC_VERSION = 1;
+const SYNC_VERSION = 2;
 const SYNC_TOKEN_KEY = 'reelview_sync_token';
+const SETTINGS_KEYS: (keyof SyncedSettings)[] = [
+  'TMDB_API_KEY',
+  'vidLinkWatchlist',
+  'watchlist',
+  'vidLinkDismissed',
+  'vidLinkCustomData',
+  'crimson-stream-source',
+];
+
+export function collectLocalSettings(): SyncedSettings {
+  if (typeof window === 'undefined') return {};
+  const out: SyncedSettings = {};
+  for (const key of SETTINGS_KEYS) {
+    try {
+      const val = localStorage.getItem(key);
+      if (val && val.trim()) {
+        out[key] = val;
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return out;
+}
+
+function mergeJsonObjectStrings(localStr?: string, remoteStr?: string): string | undefined {
+  if (!localStr && !remoteStr) return undefined;
+  if (!localStr) return remoteStr;
+  if (!remoteStr) return localStr;
+  try {
+    const a = JSON.parse(remoteStr);
+    const b = JSON.parse(localStr);
+    if (a && typeof a === 'object' && !Array.isArray(a) && b && typeof b === 'object' && !Array.isArray(b)) {
+      return JSON.stringify({ ...a, ...b });
+    }
+  } catch {
+    // fall through to local preference
+  }
+  return localStr || remoteStr;
+}
+
+export function mergeSyncedSettings(localSettings?: SyncedSettings, remoteSettings?: SyncedSettings): SyncedSettings {
+  const local = localSettings || {};
+  const remote = remoteSettings || {};
+  const merged: SyncedSettings = {};
+
+  const apiKey = (local.TMDB_API_KEY || remote.TMDB_API_KEY || '').trim();
+  if (apiKey) merged.TMDB_API_KEY = apiKey;
+
+  const streamSource = (local['crimson-stream-source'] || remote['crimson-stream-source'] || '').trim();
+  if (streamSource) merged['crimson-stream-source'] = streamSource;
+
+  for (const key of ['vidLinkWatchlist', 'watchlist', 'vidLinkDismissed', 'vidLinkCustomData'] as const) {
+    const val = mergeJsonObjectStrings(local[key], remote[key]);
+    if (val) merged[key] = val;
+  }
+
+  return merged;
+}
+
+export function applySyncedSettings(settings?: SyncedSettings): number {
+  if (typeof window === 'undefined' || !settings) return 0;
+  let applied = 0;
+  for (const key of SETTINGS_KEYS) {
+    const val = settings[key];
+    if (typeof val === 'string' && val.trim()) {
+      try {
+        localStorage.setItem(key, val);
+        applied++;
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }
+  if (applied > 0) {
+    window.dispatchEvent(new Event('history-updated'));
+    window.dispatchEvent(new Event('watchlist-updated'));
+    window.dispatchEvent(new Event('dismissed-updated'));
+  }
+  return applied;
+}
 
 export function getSyncToken(): string {
   if (typeof window === 'undefined') return '';
@@ -222,7 +314,7 @@ function createGitHubHeaders(token?: string): HeadersInit {
 async function getRemoteFile(
   config: SyncConfig,
   identifier: string
-): Promise<{ sha: string; history: Record<string, WatchProgress> } | null> {
+): Promise<{ sha: string; history: Record<string, WatchProgress>; settings: SyncedSettings } | null> {
   const path = getContentPath(config.pathPrefix, identifier);
   const encodedPath = path
     .split('/')
@@ -248,11 +340,15 @@ async function getRemoteFile(
 
   const payload = (await response.json()) as GitHubContentResponse;
   const decoded = fromBase64(payload.content || '');
-  const parsed = JSON.parse(decoded) as { history?: Record<string, WatchProgress> };
+  const parsed = JSON.parse(decoded) as {
+    history?: Record<string, WatchProgress>;
+    settings?: SyncedSettings;
+  };
 
   return {
     sha: payload.sha,
     history: parsed?.history || {},
+    settings: parsed?.settings || {},
   };
 }
 
@@ -260,6 +356,7 @@ async function putRemoteFile(
   config: SyncConfig,
   identifier: string,
   history: Record<string, WatchProgress>,
+  settings: SyncedSettings,
   sha?: string
 ): Promise<void> {
   const path = getContentPath(config.pathPrefix, identifier);
@@ -269,13 +366,14 @@ async function putRemoteFile(
     .join('/');
 
   const body = {
-    message: `sync history: ${identifier} @ ${new Date().toISOString()}`,
+    message: `sync history & settings: ${identifier} @ ${new Date().toISOString()}`,
     content: toBase64(
       JSON.stringify(
         {
           version: SYNC_VERSION,
           updated_at: Date.now(),
           history,
+          settings,
         },
         null,
         2
@@ -307,6 +405,11 @@ export async function downloadRemoteHistory(identifierInput: string): Promise<Re
   const identifier = sanitizeIdentifier(identifierInput);
   const remote = await getRemoteFile(config, identifier);
 
+  if (remote?.settings) {
+    const mergedSettings = mergeSyncedSettings(collectLocalSettings(), remote.settings);
+    applySyncedSettings(mergedSettings);
+  }
+
   return remote?.history || {};
 }
 
@@ -321,11 +424,14 @@ export async function uploadMergedHistory(
   const remote = await getRemoteFile(config, identifier);
   const remoteHistory = remote?.history || {};
   const mergedResult = mergeWatchHistories(localHistory, remoteHistory);
+  const mergedSettings = mergeSyncedSettings(collectLocalSettings(), remote?.settings);
 
-  await putRemoteFile(config, identifier, mergedResult.merged, remote?.sha);
+  await putRemoteFile(config, identifier, mergedResult.merged, mergedSettings, remote?.sha);
+  applySyncedSettings(mergedSettings);
 
   return {
     ...mergedResult,
+    settings: mergedSettings,
     remoteCountBeforeMerge: Object.keys(remoteHistory).length,
   };
 }

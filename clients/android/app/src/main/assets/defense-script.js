@@ -41,14 +41,30 @@
   }
   
   function neutralizeOverlays() {
-    var os = document.querySelectorAll('div');
+    var vw = window.innerWidth || document.documentElement.clientWidth || 360;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 640;
+    var os = document.querySelectorAll('div, section, aside, dialog, [role="dialog"], [class*="modal"], [class*="popup"], [class*="overlay"], [id*="modal"], [id*="popup"], [id*="overlay"]');
     os.forEach(function(el) {
+      if (!el || el.tagName === 'VIDEO' || el.tagName === 'CANVAS') return;
+      if (el.querySelector && el.querySelector('video, canvas, [class*="jw-video"], .jwplayer')) return;
+      if (el.closest && (el.closest('.jwplayer') || el.closest('[class*="player-wrapper"]') || el.closest('[class*="video-player"]'))) return;
       var s = window.getComputedStyle(el);
-      var f = s.position === 'fixed' || s.position === 'absolute';
-      var l = el.offsetWidth >= window.innerWidth * 0.7 && el.offsetHeight >= window.innerHeight * 0.7;
-      var t = s.backgroundColor === 'transparent' || s.backgroundColor === 'rgba(0, 0, 0, 0)' || s.opacity < 0.1;
-      var z = parseInt(s.zIndex) > 100;
-      if (f && (l || z) && t) { el.style.display = 'none'; el.style.pointerEvents = 'none'; }
+      var pos = s.position;
+      var f = pos === 'fixed' || pos === 'absolute';
+      if (!f) return;
+      var z = parseInt(s.zIndex, 10) || 0;
+      var w = el.offsetWidth || 0;
+      var h = el.offsetHeight || 0;
+      var isLarge = w >= vw * 0.7 && h >= vh * 0.7;
+      var isSmallPopup = w >= 40 && h >= 30 && w <= vw * 0.75 && h <= vh * 0.75;
+      var isTransparent = s.backgroundColor === 'transparent' || s.backgroundColor === 'rgba(0, 0, 0, 0)' || parseFloat(s.opacity) < 0.15;
+      var hasModalHint = /modal|popup|backdrop|interstitial|ad[-_]?|pop[-_]?|overlay|dialog/i.test(
+        (el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : '') + ' ' + (el.getAttribute && (el.getAttribute('role') || '') || '')
+      );
+      if (((isLarge || z > 100) && isTransparent) || (isSmallPopup && (z > 10 || hasModalHint) && isTransparent)) {
+        el.style.setProperty('display', 'none', 'important');
+        el.style.setProperty('pointer-events', 'none', 'important');
+      }
     });
   }
   
@@ -64,7 +80,7 @@
   }, true);
   
   neutralizeOverlays();
-  setInterval(neutralizeOverlays, 1000);
+  setInterval(neutralizeOverlays, 500);
   var obs = new MutationObserver(function() { setTimeout(neutralizeOverlays, 100); });
   obs.observe(document.body, { childList: true, subtree: true });
 })();

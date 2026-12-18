@@ -126,9 +126,57 @@ public class ReelViewWebViewClient extends BridgeWebViewClient {
         return super.shouldOverrideUrlLoading(view, url);
     }
 
+    // === REELVIEW_OTA_LOCALHOST_SERVE ===
+    private WebResourceResponse tryServeOtaLocalhostAsset(WebView view, String url) {
+        try {
+            if (view == null || url == null) return null;
+            String prefix = null;
+            if (url.startsWith("https://localhost/")) prefix = "https://localhost/";
+            else if (url.startsWith("http://localhost/")) prefix = "http://localhost/";
+            if (prefix == null) return null;
+
+            String relPath = url.substring(prefix.length());
+            int qIdx = relPath.indexOf('?');
+            if (qIdx >= 0) relPath = relPath.substring(0, qIdx);
+            int hIdx = relPath.indexOf('#');
+            if (hIdx >= 0) relPath = relPath.substring(0, hIdx);
+            while (relPath.startsWith("/")) relPath = relPath.substring(1);
+            if (relPath.startsWith("reelview-spa/")) relPath = relPath.substring("reelview-spa/".length());
+            if (relPath.contains("..")) return null;
+
+            if (relPath.isEmpty() || !relPath.contains(".")) {
+                relPath = "index.html";
+            }
+
+            java.io.File otaDir = new java.io.File(view.getContext().getFilesDir(), "ota_web");
+            java.io.File target = new java.io.File(otaDir, relPath);
+            if (!target.exists() || !target.isFile() || target.length() <= 0) return null;
+
+            String mime = "application/octet-stream";
+            String encoding = null;
+            if (relPath.endsWith(".html")) { mime = "text/html"; encoding = "utf-8"; }
+            else if (relPath.endsWith(".js") || relPath.endsWith(".mjs")) { mime = "application/javascript"; encoding = "utf-8"; }
+            else if (relPath.endsWith(".css")) { mime = "text/css"; encoding = "utf-8"; }
+            else if (relPath.endsWith(".json")) { mime = "application/json"; encoding = "utf-8"; }
+            else if (relPath.endsWith(".svg")) { mime = "image/svg+xml"; encoding = "utf-8"; }
+            else if (relPath.endsWith(".png")) { mime = "image/png"; }
+            else if (relPath.endsWith(".jpg") || relPath.endsWith(".jpeg")) { mime = "image/jpeg"; }
+            else if (relPath.endsWith(".woff2")) { mime = "font/woff2"; }
+            else if (relPath.endsWith(".woff")) { mime = "font/woff"; }
+
+            return new WebResourceResponse(mime, encoding, new java.io.FileInputStream(target));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     @Override
     public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
         String url = request.getUrl().toString();
+        WebResourceResponse otaResp = tryServeOtaLocalhostAsset(view, url);
+        if (otaResp != null) {
+            return otaResp;
+        }
         
         // CRITICAL: Capture HLS streams AND their request headers
         if (isHLSStream(url)) {
@@ -343,9 +391,11 @@ public class ReelViewWebViewClient extends BridgeWebViewClient {
             "  }" +
             "}, true);" +
             "" +
+            "__RV_NEUTRALIZE_V2__" +
+            "function neutralizeOverlays() {  try {    var vw = window.innerWidth || document.documentElement.clientWidth || 360;    var vh = window.innerHeight || document.documentElement.clientHeight || 640;    var os = document.querySelectorAll('div, section, aside, dialog, [role=\"dialog\"], [class*=\"modal\"], [class*=\"popup\"], [class*=\"overlay\"], [id*=\"modal\"], [id*=\"popup\"], [id*=\"overlay\"]');    os.forEach(function(el) {      if (!el || el.tagName === 'VIDEO' || el.tagName === 'CANVAS') return;      if (el.querySelector && el.querySelector('video, canvas, [class*=\"jw-video\"], .jwplayer')) return;      if (el.closest && (el.closest('.jwplayer') || el.closest('[class*=\"player-wrapper\"]') || el.closest('[class*=\"video-player\"]'))) return;      var s = window.getComputedStyle(el);      var pos = s.position;      if (pos !== 'fixed' && pos !== 'absolute') return;      var z = parseInt(s.zIndex, 10) || 0;      var w = el.offsetWidth || 0;      var h = el.offsetHeight || 0;      var isLarge = w >= vw * 0.7 && h >= vh * 0.7;      var isSmallPopup = w >= 40 && h >= 30 && w <= vw * 0.75 && h <= vh * 0.75;      var isTransparent = s.backgroundColor === 'transparent' || s.backgroundColor === 'rgba(0, 0, 0, 0)' || parseFloat(s.opacity) < 0.15;      var hasModalHint = /modal|popup|backdrop|interstitial|ad[-_]?|pop[-_]?|overlay|dialog/i.test(        (el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : '') + ' ' + (el.getAttribute && (el.getAttribute('role') || '') || '')      );      if (((isLarge || z > 100) && isTransparent) || (isSmallPopup && (z > 10 || hasModalHint) && isTransparent)) {        el.style.setProperty('display', 'none', 'important');        el.style.setProperty('pointer-events', 'none', 'important');      }    });  } catch(_) {}}" +
             "// Run overlay neutralizer" +
             "neutralizeOverlays();" +
-            "setInterval(neutralizeOverlays, 1000);" +
+            "setInterval(neutralizeOverlays, 500);" +
             "" +
             "// Watch for new elements" +
             "if (document.body) {" +

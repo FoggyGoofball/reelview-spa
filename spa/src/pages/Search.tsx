@@ -53,7 +53,7 @@ function SearchPageContent() {
           setIsLoading(false);
 
           for (const basicVideo of initialVideos) {
-              tmdbMediaToVideo(basicVideo).then(enrichedVideo => {
+              tmdbMediaToVideo({ overview: '', backdrop_path: '', ...basicVideo } as any).then(enrichedVideo => {
                   if (enrichedVideo) {
                       setVideos(currentVideos => {
                          const newVideos = currentVideos.map(v => 

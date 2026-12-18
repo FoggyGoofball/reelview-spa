@@ -23,6 +23,88 @@ try {
   const electron = require('electron');
   ipcRenderer = electron.ipcRenderer;
   log('ipcRenderer loaded');
+
+  // === REELVIEW_SETTINGS_HYDRATION ===
+  try {
+    const parseObj = (s: any): Record<string, any> => {
+      try { const o = JSON.parse(s || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; }
+    };
+    const mergeItem = (a: any, b: any) => {
+      const aTs = Number(a?.last_updated || 0), bTs = Number(b?.last_updated || 0);
+      const newer = aTs >= bTs ? a : b, older = newer === a ? b : a;
+      const aS = Number(a?.last_season_watched || 0), aE = Number(a?.last_episode_watched || 0);
+      const bS = Number(b?.last_season_watched || 0), bE = Number(b?.last_episode_watched || 0);
+      const useB = bS > aS || (bS === aS && bE > aE);
+      const bestS = useB ? bS : aS, bestE = useB ? bE : aE;
+      return {
+        ...older, ...newer,
+        last_season_watched: bestS > 0 ? String(bestS) : (newer?.last_season_watched || older?.last_season_watched),
+        last_episode_watched: bestE > 0 ? String(bestE) : (newer?.last_episode_watched || older?.last_episode_watched),
+        last_updated: Math.max(aTs, bTs),
+        show_progress: { ...(older?.show_progress || {}), ...(newer?.show_progress || {}) },
+      };
+    };
+
+    const backup = ipcRenderer.sendSync('get-settings-backup') || {};
+    let restored = 0;
+    for (const [k, v] of Object.entries(backup)) {
+      if (typeof v !== 'string') continue;
+      const cur = window.localStorage.getItem(k);
+      if (k === 'vidLinkProgress') {
+        const a = parseObj(cur), b = parseObj(v), m: Record<string, any> = { ...a };
+        for (const [id, item] of Object.entries(b)) {
+          m[id] = m[id] ? mergeItem(m[id], item) : item;
+        }
+        window.localStorage.setItem(k, JSON.stringify(m));
+        restored++;
+      } else if (k === 'vidLinkWatchlist' || k === 'vidLinkDismissed' || k === 'vidLinkCustomData') {
+        window.localStorage.setItem(k, JSON.stringify({ ...parseObj(cur), ...parseObj(v) }));
+        restored++;
+      } else if (cur === null) {
+        window.localStorage.setItem(k, v);
+        restored++;
+      }
+    }
+    if (restored > 0) {
+      log(`Merged/restored ${restored} setting(s) from persistent backup into ${window.location.origin}`);
+    }
+
+    // Keep persistent backup synced whenever localStorage changes
+    const syncBackup = () => {
+      try {
+        const snapshot: Record<string, string> = {};
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const key = window.localStorage.key(i);
+          if (key && key !== 'REELVIEW_OVERLAY_LOGS') {
+            const val = window.localStorage.getItem(key);
+            if (val !== null) snapshot[key] = val;
+          }
+        }
+        ipcRenderer.send('save-settings-backup', snapshot);
+      } catch (err: any) {
+        log(`Settings backup sync error: ${err?.message || err}`);
+      }
+    };
+
+    const origSetItem = Storage.prototype.setItem;
+    const origRemoveItem = Storage.prototype.removeItem;
+    let syncTimer: any = null;
+    const scheduleSync = () => {
+      if (syncTimer) clearTimeout(syncTimer);
+      syncTimer = setTimeout(syncBackup, 300);
+    };
+
+    Storage.prototype.setItem = function (key: string, value: string) {
+      origSetItem.call(this, key, value);
+      if (this === window.localStorage) scheduleSync();
+    };
+    Storage.prototype.removeItem = function (key: string) {
+      origRemoveItem.call(this, key);
+      if (this === window.localStorage) scheduleSync();
+    };
+  } catch (hydrateErr: any) {
+    log(`Settings hydration error: ${hydrateErr?.message || hydrateErr}`);
+  }
 } catch (e: any) {
   log(`ERROR: ${e.message}`);
 }
@@ -147,6 +229,23 @@ const downloadAPI = {
     ipcRenderer.on('downloads-updated', handler);
     return () => ipcRenderer.removeListener('downloads-updated', handler);
   },
+
+  // === REELVIEW_AUDIO_BOOST ===
+  setAudioGain: async (gain: number) => {
+    try {
+      return await ipcRenderer.invoke('set-audio-gain', gain);
+    } catch (e: any) {
+      return { success: false, gain: 1.0, error: e?.message || String(e) };
+    }
+  },
+  getAudioGain: async () => {
+    try {
+      return await ipcRenderer.invoke('get-audio-gain');
+    } catch (e: any) {
+      return { gain: 1.0 };
+    }
+  },
+  // === END_REELVIEW_AUDIO_BOOST ===
 
   getBuildInfo: async () => {
     try {

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ExternalLink, Monitor } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DownloadButton } from '@/components/video/download-button';
+import { AudioBoostControl } from '@/components/video/audio-boost-control';
 import { StreamSourceSelector, type ResolvedStream } from '@/components/video/stream-source-selector';
 import type { Video } from '@/lib/data';
 
@@ -91,6 +92,7 @@ export function WatchHeader({
                 <span className="hidden sm:inline">VLC</span>
               </a>
             )}
+            <AudioBoostControl />
             <DownloadButton />
           </div>
         </div>

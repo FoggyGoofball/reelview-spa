@@ -44,6 +44,8 @@ function WatchPageContent() {
   const [isResolving, setIsResolving] = useState(false);
   const [resolvedSubtitles, setResolvedSubtitles] = useState<SubtitleTrack[]>([]);
   const [embedPlayerUrl, setEmbedPlayerUrl] = useState<string>('');
+  const [xpassRetryKey, setXpassRetryKey] = useState<number>(0);
+  const [iframeFailed, setIframeFailed] = useState<boolean>(false);
   const [selectedStreamType, setSelectedStreamType] = useState<string>('');
 
   // Direct URL from Search Direct Links modal
@@ -149,7 +151,7 @@ function WatchPageContent() {
       ]);
       // Clean up URL to prevent re-triggering on re-renders
       const cleanUrl = `/watch?id=${tmdbId}&type=${mediaType}&s=${currentSeason}&e=${currentEpisode}`;
-      window.history.replaceState(null, '', cleanUrl);
+      window.history.replaceState(window.history.state, '', cleanUrl);
     }
     // We intentionally do NOT clear selectedStreamUrl when directUrlParam is
     // absent — the user may have selected a stream from the selector.
@@ -345,6 +347,7 @@ function WatchPageContent() {
       }
     } else {
       setEmbedPlayerUrl('');
+      setIframeFailed(false);
       setSelectedStreamType('');
     }
   }, [source, selectedStreamUrl, resolvedStreams]);
@@ -536,17 +539,31 @@ function WatchPageContent() {
         <div className="flex-1 relative w-full min-h-0">
       {selectedStreamUrl ? (
         source === 'reelview-engine' ? (
-          /* ReelView Engine: if the stream has an aggregator embed page
-             (embedUrl), use it as an iframe. Otherwise fall back to the
-             native DirectStreamPlayer which handles HLS/MP4 directly. */
           (resolvedStreams.find((s) => s.url === selectedStreamUrl)?.embedUrl) ? (
-            <iframe
-              src={embedPlayerUrl || playerUrl}
-              className="h-full w-full bg-black"
-              allow="autoplay; fullscreen"
-              allowFullScreen
-              title="Stream Player"
-            />
+            <div className="relative h-full w-full bg-black">
+              <iframe
+                key={`${embedPlayerUrl || playerUrl}-${xpassRetryKey}`}
+                onLoad={() => setIframeFailed(false)}
+                onError={() => setIframeFailed(true)}
+                src={embedPlayerUrl || playerUrl}
+                className="h-full w-full bg-black"
+                allow="autoplay; fullscreen"
+                allowFullScreen
+                title="Stream Player"
+              />
+              {iframeFailed && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/85 text-white p-4 text-center">
+                  <p className="text-sm opacity-90">Embed frame was aborted or failed to load.</p>
+                  <button
+                    type="button"
+                    onClick={() => { setIframeFailed(false); setXpassRetryKey((k) => k + 1); }}
+                    className="px-3 py-1.5 rounded bg-white/15 hover:bg-white/25 text-xs font-medium"
+                  >
+                    Retry Embed
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <DirectStreamPlayer
               video={video}
@@ -564,29 +581,29 @@ function WatchPageContent() {
             />
           )
         ) : (
-              <DirectStreamPlayer
-                video={video}
-                streamUrl={playerUrl}
-                streamType={
-                  (resolvedStreams.find((s) => s.url === selectedStreamUrl)?.type ||
-                  (playerUrl.includes('.m3u8') || playerUrl.includes('proxy-stream') ? 'hls' : 'mp4')) as 'hls' | 'mp4' | 'mkv'
-                }
-                season={currentSeason}
-                episode={currentEpisode}
-                subtitles={resolvedSubtitles}
-                tmdbId={tmdbId || undefined}
-                title={video.title || video.name || ''}
-                imdbId={video.external_ids?.imdb_id || undefined}
-              />
-            )
-          ) : (
-            <VidlinkPlayer
-              video={video}
-              playerUrl={playerUrl}
-              season={currentSeason}
-              episode={currentEpisode}
-            />
-          )}
+          <DirectStreamPlayer
+            video={video}
+            streamUrl={playerUrl}
+            streamType={
+              (resolvedStreams.find((s) => s.url === selectedStreamUrl)?.type ||
+              (playerUrl.includes('.m3u8') || playerUrl.includes('proxy-stream') ? 'hls' : 'mp4')) as 'hls' | 'mp4' | 'mkv'
+            }
+            season={currentSeason}
+            episode={currentEpisode}
+            subtitles={resolvedSubtitles}
+            tmdbId={tmdbId || undefined}
+            title={video.title || video.name || ''}
+            imdbId={video.external_ids?.imdb_id || undefined}
+          />
+        )
+      ) : (
+        <VidlinkPlayer
+          video={video}
+          playerUrl={playerUrl}
+          season={currentSeason}
+          episode={currentEpisode}
+        />
+      )}
         </div>
         <div className="h-16 shrink-0" />
       </div>

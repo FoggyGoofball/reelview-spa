@@ -45,7 +45,7 @@ export function VideoCard({ video, variant = 'default', onDismiss, watchHref }: 
     // Update watch history immediately so continue-watching carousels refresh
     updateWatchPositionOnNavigate(video.id, video.media_type, isSeries ? 1 : null, isSeries ? 1 : null, video.title);
 
-    navigate(url);
+    navigate(url, { state: { from: window.location.pathname || '/' } });
   };
 
   const handleDetails = (e: React.MouseEvent) => {

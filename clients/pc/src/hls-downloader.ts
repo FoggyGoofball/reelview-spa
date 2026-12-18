@@ -763,6 +763,13 @@ export function setupNetworkInterception(window: BrowserWindow): void {
   // Capture ONLY actual m3u8 files, not embed pages or other URLs
   ses.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, callback) => {
     const url = details.url.toLowerCase();
+  // === REELVIEW_MERGED_ADBLOCK ===
+    const adBlockRe = /(optimizely|plarium|doubleclick|googlesyndication|googletagmanager|histats|popads|popcash|exoclick|juicyads|propellerads|adsterra|trafficjunky|onclickperformance|acscdn|highperformanceformat|topcreativeformat|effectivegatecpm|profitablegatecpm|rtbbhub|prwave|lijit\.com|sharethis\.com|intentiq\.com|mc\.yandex\.com|yandex\.ru|cdn-cgi\/rum)/i;
+    if (adBlockRe.test(url)) {
+      callback({ cancel: true });
+      return;
+    }
+    // === END_REELVIEW_MERGED_ADBLOCK ===
     
     const isActualM3U8 = 
       url.includes('.m3u8') ||

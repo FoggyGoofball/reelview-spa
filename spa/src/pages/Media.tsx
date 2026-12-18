@@ -253,7 +253,7 @@ function MediaDetailsPageContent() {
             <ExpandableText text={video.description} className="mt-4 max-w-prose text-foreground/80 drop-shadow-lg" />
 
             <div className="mt-6 flex flex-wrap items-center gap-4">
-              <Button size="lg" onClick={() => navigate(continueWatchingHref || firstPlayHref)}>
+              <Button size="lg" onClick={() => navigate(continueWatchingHref || firstPlayHref, { state: { from: window.location.pathname || '/' } })}>
                 <PlayCircle className="mr-2 h-6 w-6" /> {continueWatchingHref ? "Continue Watching" : "Play"}
               </Button>
               <AddToWatchlistButton video={video} variant="outline" size="lg" />
@@ -306,7 +306,7 @@ function MediaDetailsPageContent() {
                                       <ExpandableText text={summary} charLimit={150} />
                                     </div>
                                     <div className="flex flex-col items-center justify-center shrink-0 w-24 gap-2">
-                                      <Button size="sm" onClick={() => navigate(watchHref)} className="w-full">
+                                      <Button size="sm" onClick={() => navigate(watchHref, { state: { from: window.location.pathname || '/' } })} className="w-full">
                                           <PlayCircle className="h-5 w-5" /> Play
                                       </Button>
                                     </div>

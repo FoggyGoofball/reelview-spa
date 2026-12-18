@@ -71,7 +71,7 @@ export default function WatchHistoryPage() {
 
       toast({
         title: 'History uploaded',
-        description: `Synced ${result.mergedCount} title(s).`,
+        description: `Synced ${result.mergedCount} title(s)${result.settings?.TMDB_API_KEY ? ' + TMDB key & watchlist' : ''}.`,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Upload failed.';
@@ -96,7 +96,7 @@ export default function WatchHistoryPage() {
 
       toast({
         title: 'History downloaded',
-        description: `Merged ${result.mergedCount} title(s).`,
+        description: `Merged ${result.mergedCount} title(s) & restored saved settings.`,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Download failed.';

@@ -211,7 +211,8 @@ export default function App() {
     return (
       <ApiKeyDialogProvider>
         <ErrorBoundary>
-          <BrowserRouter basename={routerBasename}>
+          {/* REELVIEW_DYNAMIC_BASENAME */}
+        <BrowserRouter basename={typeof window !== 'undefined' && window.location.pathname.startsWith('/reelview-spa') ? '/reelview-spa' : '/'}>
             <ClientLayout>
               <AppRoutes />
               <ApiKeyNotice />

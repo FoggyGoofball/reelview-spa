@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ExternalLink, Monitor } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DownloadButton } from '@/components/video/download-button';
+import { AudioBoostControl } from '@/components/video/audio-boost-control';
 import { StreamSourceSelector, type ResolvedStream } from '@/components/video/stream-source-selector';
 import type { Video } from '@/lib/data';
 
@@ -48,7 +49,39 @@ export function WatchHeader({
   const isSeries = video.media_type === 'tv' || video.media_type === 'anime';
 
   const handleGoBack = () => {
-    navigate(-1);
+    const state = (window.history.state && window.history.state.usr) || {};
+    const fromPath = typeof state.from === 'string' ? state.from : '';
+    const detailFallback = video && video.id ? `/media/${video.media_type}/${video.id}` : '';
+    const isSeries = video.media_type === 'tv' || video.media_type === 'anime';
+
+    if (fromPath && fromPath.startsWith('/media/')) {
+      navigate(fromPath);
+      return;
+    }
+    if (isSeries && detailFallback && fromPath !== '/') {
+      navigate(detailFallback);
+      return;
+    }
+    if (
+      fromPath &&
+      (fromPath === '/' ||
+        fromPath.startsWith('/history') ||
+        fromPath.startsWith('/tv') ||
+        fromPath.startsWith('/anime') ||
+        fromPath.startsWith('/movies'))
+    ) {
+      navigate(fromPath);
+      return;
+    }
+    if (detailFallback) {
+      navigate(detailFallback);
+      return;
+    }
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
   };
 
   return (
@@ -91,6 +124,7 @@ export function WatchHeader({
                 <span className="hidden sm:inline">VLC</span>
               </a>
             )}
+            <AudioBoostControl />
             <DownloadButton />
           </div>
         </div>
