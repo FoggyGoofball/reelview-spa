@@ -247,6 +247,16 @@ const downloadAPI = {
   },
   // === END_REELVIEW_AUDIO_BOOST ===
 
+  // === REELVIEW_OPEN_EXTERNAL ===
+  openExternal: async (url: string) => {
+    try {
+      return await ipcRenderer.invoke('open-external-url', url);
+    } catch (e: any) {
+      return { success: false, error: e?.message || String(e) };
+    }
+  },
+  // === END_REELVIEW_OPEN_EXTERNAL ===
+
   getBuildInfo: async () => {
     try {
       return await ipcRenderer.invoke('get-build-info');

@@ -62,7 +62,7 @@ export function VidlinkPlayer({ video, playerUrl, season, episode }: VidlinkPlay
     return <div className="h-full w-full bg-black flex justify-center items-center text-white">Loading Player...</div>;
   }
 
-  const referrerPolicy = (playerUrl.includes('vixsrc.to') || playerUrl.includes('xpass.top')) ? 'origin' : 'no-referrer';
+  const referrerPolicy = playerUrl.includes('vixsrc.to') ? 'origin' : 'no-referrer';
 
   return (
     <div className="relative h-full w-full bg-black">

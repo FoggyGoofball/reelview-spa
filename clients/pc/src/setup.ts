@@ -501,7 +501,7 @@ export function setupContentSecurityPolicy(customScheme: string): void {
   // Keep play.xpass.top service worker intact (required for HLS segment proxy)
 
 session.defaultSession.webRequest.onBeforeSendHeaders(
-    { urls: ['*://*.vixsrc.to/*', '*://vixsrc.to/*', '*://*.xpass.top/*', '*://xpass.top/*'] },
+    { urls: ['*://*.vixsrc.to/*', '*://vixsrc.to/*'] },
     (details, callback) => {
       const headers = { ...details.requestHeaders };
       const reqUrl = String(details.url || '').toLowerCase();
@@ -728,6 +728,22 @@ session.defaultSession.webRequest.onBeforeSendHeaders(
   electronMod.ipcMain.handle('get-audio-gain', async () => {
     return { gain: currentAudioGain };
   });
+
+  // === REELVIEW_OPEN_EXTERNAL ===
+  electronMod.ipcMain.removeHandler('open-external-url');
+  electronMod.ipcMain.handle('open-external-url', async (_ev: any, rawUrl: any) => {
+    try {
+      const u = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+      if (!/^https?:\/\//i.test(u)) {
+        return { success: false, error: 'Invalid URL protocol' };
+      }
+      await electronMod.shell.openExternal(u);
+      return { success: true };
+    } catch (e: any) {
+      return { success: false, error: e?.message || String(e) };
+    }
+  });
+  // === END_REELVIEW_OPEN_EXTERNAL ===
 
   electronMod.app.on('web-contents-created', (_ev: any, wc: any) => {
     try {

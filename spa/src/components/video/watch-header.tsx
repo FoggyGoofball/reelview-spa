@@ -112,6 +112,37 @@ export function WatchHeader({
 
           {/* Stream Action Buttons (Open in VLC / Download) */}
           <div className="flex items-center gap-1 flex-shrink-0">
+            {playerUrl && /^https?:\/\//i.test(playerUrl) && (
+              <a
+                href={playerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                referrerPolicy="no-referrer"
+                data-allow-external="true"
+                onClick={(e) => {
+                  const api = (window as any).electronDownload;
+                  if (api && typeof api.openExternal === 'function') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    api.openExternal(playerUrl);
+                    return;
+                  }
+                  const capBrowser = (window as any).Capacitor?.Plugins?.ExternalBrowser;
+                  if (capBrowser && typeof capBrowser.open === 'function') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    capBrowser.open({ url: playerUrl });
+                    return;
+                  }
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-blue-700/80 text-white hover:bg-blue-600 transition-colors"
+                title="Open video in default browser (no referrer)"
+                aria-label="Open video in default browser"
+              >
+                <ExternalLink className="h-3 w-3" />
+                <span className="hidden sm:inline">Browser</span>
+              </a>
+            )}
             {rawUrl && (
               <a
                 href={`vlc://${rawUrl}`}

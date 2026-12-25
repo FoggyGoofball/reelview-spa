@@ -230,6 +230,7 @@ export function initializeAdCapture(userConfig?: Partial<AdCaptureConfig>) {
     const link = target.closest('a');
     
     if (link && link.target === '_blank') {
+      if (link.dataset.allowExternal === 'true') return;
       const href = link.href;
       if (!isInternalUrl(href)) {
         e.preventDefault();

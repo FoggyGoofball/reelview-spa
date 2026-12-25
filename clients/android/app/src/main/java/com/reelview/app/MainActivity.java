@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         // Register plugins BEFORE super.onCreate() - CRITICAL
         registerPlugin(HLSDownloaderPlugin.class);
         registerPlugin(AudioBoostPlugin.class);
+        registerPlugin(ExternalBrowserPlugin.class);
         
         super.onCreate(savedInstanceState);
         
